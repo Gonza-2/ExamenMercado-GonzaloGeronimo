@@ -1,13 +1,9 @@
 # ========================================
 # ETAPA 1: BUILD (Compilación)
 # ========================================
-FROM alpine:latest as build
+# Usamos una imagen oficial de Java 17 (JDK) para compilar
+FROM eclipse-temurin:17-jdk-alpine as build
 
-# Instalar Java 17
-RUN apk update
-RUN apk add openjdk17
-
-# Establecer directorio de trabajo para mantener orden
 WORKDIR /app
 
 # Copiar todo el código
@@ -16,23 +12,24 @@ COPY . .
 # Dar permisos al wrapper
 RUN chmod +x ./gradlew
 
-# Compilar omitiendo los tests (para que el deploy sea más rápido y seguro en la nube)
+# Compilar omitiendo los tests para agilizar el deploy
 RUN ./gradlew bootJar --no-daemon -x test
 
 # ========================================
 # ETAPA 2: RUNTIME (Ejecución)
 # ========================================
-FROM openjdk:17-alpine
+# Usamos una imagen oficial de Java 17 (JRE) liviana para correr la app
+# ESTA ES LA LÍNEA QUE CORRIGE TU ERROR
+FROM eclipse-temurin:17-jre-alpine
 
 WORKDIR /app
 
-# Exponer puerto (Documentación)
+# Exponer puerto 8080
 EXPOSE 8080
 
-# --- CORRECCIÓN CLAVE AQUÍ ---
-# Usamos *.jar para que copie cualquier JAR que se haya generado,
-# sin importar si se llama Mutantes, ExamenMercado o lo que sea.
+# Copiar el JAR generado en la etapa anterior
+# El comodín *.jar asegura que funcione sin importar el nombre del archivo
 COPY --from=build /app/build/libs/*.jar app.jar
 
-# Ejecutar
+# Comando de arranque
 ENTRYPOINT ["java", "-jar", "app.jar"]
